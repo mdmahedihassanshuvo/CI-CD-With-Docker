@@ -16,6 +16,11 @@ jobs:
   ci:
     name: Test Django Application
     runs-on: ubuntu-latest
+    env:
+      DB_NAME: ci_cd_db
+      DB_USER: postgres
+      DB_PASSWORD: ci_test_password
+      COMPOSE_PROJECT_NAME: ci-test-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - uses: actions/checkout@v4
@@ -29,13 +34,24 @@ jobs:
       - name: Django Tests
         run: docker compose run --rm web python manage.py test
 
+      - name: Clean up test database
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
   cd:
     name: Deploy to Local Server
     needs: ci
     runs-on: [self-hosted, linux, x64]
+    env:
+      DB_NAME: ci_cd_db
+      DB_USER: postgres
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate database configuration
+        run: docker compose config --quiet
 
       - name: Deploy Django
         run: |

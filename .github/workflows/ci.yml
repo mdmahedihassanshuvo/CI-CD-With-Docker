@@ -9,6 +9,11 @@ on:
 jobs:
   build-and-check:
     runs-on: self-hosted
+    env:
+      DB_NAME: ci_cd_db
+      DB_USER: postgres
+      DB_PASSWORD: ci_test_password
+      COMPOSE_PROJECT_NAME: ci-check-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Check out repository
@@ -22,3 +27,7 @@ jobs:
 
       - name: Run Django system check
         run: docker compose run --rm web python manage.py check
+
+      - name: Clean up test database
+        if: always()
+        run: docker compose down --volumes --remove-orphans
