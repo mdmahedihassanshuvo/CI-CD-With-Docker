@@ -44,5 +44,16 @@ jobs:
 
       - name: Verify Deployment
         run: |
-          curl --fail --retry 5 --retry-delay 2 \
-            http://127.0.0.1:8080/
+          for attempt in {1..15}; do
+            if curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8080/; then
+              echo "Deployment is responding."
+              exit 0
+            fi
+            echo "App is not ready yet (attempt ${attempt}/15); waiting 2 seconds."
+            sleep 2
+          done
+
+          echo "Deployment did not respond. Container status and logs:"
+          docker compose ps
+          docker compose logs --no-color web
+          exit 1
