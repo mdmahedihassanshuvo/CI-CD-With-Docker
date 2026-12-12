@@ -1,0 +1,48 @@
+name: Docker CI CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-django-deployment
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Test Django Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker compose build
+
+      - name: Django System Check
+        run: docker compose run --rm web python manage.py check
+
+      - name: Django Tests
+        run: docker compose run --rm web python manage.py test
+
+  cd:
+    name: Deploy to Local Server
+    needs: ci
+    runs-on: [self-hosted, linux, x64]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy Django
+        run: |
+          docker compose up -d --build
+          docker compose ps
+
+      - name: Verify Deployment
+        run: |
+          curl --fail --retry 5 --retry-delay 2 \
+            http://127.0.0.1:8080/
